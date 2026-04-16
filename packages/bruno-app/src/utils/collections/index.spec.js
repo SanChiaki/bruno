@@ -1,5 +1,5 @@
 const { describe, it, expect } = require('@jest/globals');
-import { mergeHeaders, transformRequestToSaveToFilesystem } from './index';
+import { calculateDraggedItemNewPathname, mergeHeaders, transformRequestToSaveToFilesystem } from './index';
 
 describe('mergeHeaders', () => {
   it('should include headers from collection, folder and request (with correct precedence)', () => {
@@ -84,5 +84,41 @@ describe('transformRequestToSaveToFilesystem', () => {
 
     expect(transformed.request.params[0].annotations).toEqual([{ name: 'param-note', value: 'keep me' }]);
     expect(transformed.request.headers[0].annotations).toEqual([{ name: 'header-note', value: 'keep me' }]);
+  });
+});
+
+describe('calculateDraggedItemNewPathname', () => {
+  it('supports legacy adjacent dropType callers', () => {
+    const pathname = calculateDraggedItemNewPathname({
+      draggedItem: {
+        filename: 'request.bru',
+        pathname: '/collection/source/request.bru'
+      },
+      targetItem: {
+        pathname: '/collection/folder/target.bru',
+        type: 'http-request'
+      },
+      dropType: 'adjacent',
+      collectionPathname: '/collection'
+    });
+
+    expect(pathname).toBe('/collection/folder/request.bru');
+  });
+
+  it('supports legacy inside dropType callers', () => {
+    const pathname = calculateDraggedItemNewPathname({
+      draggedItem: {
+        filename: 'request.bru',
+        pathname: '/collection/source/request.bru'
+      },
+      targetItem: {
+        pathname: '/collection/folder',
+        type: 'folder'
+      },
+      dropType: 'inside',
+      collectionPathname: '/collection'
+    });
+
+    expect(pathname).toBe('/collection/folder/request.bru');
   });
 });
