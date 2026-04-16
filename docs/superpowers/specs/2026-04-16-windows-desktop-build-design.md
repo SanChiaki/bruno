@@ -66,10 +66,10 @@ Use a single `windows-latest` job that:
 1. checks out the repository
 2. reuses the shared Node dependency setup action
 3. builds the web app with `npm run build:web`
-4. builds the Windows Electron installer with `npm run build:electron:win`
+4. builds the Windows Electron installer with `npm run build:electron`
 5. uploads all generated Windows artifacts from `packages/bruno-electron/out`
 
-The workflow should not call `scripts/build-electron.sh`, because that shell script is Unix-oriented and uses `sed`/globs that are not safe to rely on in GitHub's Windows shell environment. The root `build:electron:win` script is already the Windows-compatible entrypoint for this repository.
+The workflow should not call `scripts/build-electron.sh` or the root `build:electron:win` wrapper, because both paths rely on the Unix shell script. The root `build:electron` script is the Windows-compatible entrypoint for this repository because it uses the Node-based `scripts/build-electron.js` helper to dispatch to `dist:win`.
 
 ### Artifact Strategy
 

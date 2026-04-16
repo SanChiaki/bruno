@@ -1,0 +1,54 @@
+name: Windows Desktop Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-windows:
+    name: Build Windows Installer
+    runs-on: windows-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Node Dependencies
+        uses: ./.github/actions/common/setup-node-deps
+
+      - name: Build web app
+        shell: bash
+        run: npm run build:web
+
+      - name: Build Windows desktop installer
+        shell: bash
+        run: npm run build:electron
+
+      - name: Upload Windows build artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: bruno-windows-build-${{ github.run_number }}
+          if-no-files-found: error
+          path: |
+            packages/bruno-electron/out/*.exe
+            packages/bruno-electron/out/*.yml
+            packages/bruno-electron/out/*.blockmap
+
+      - name: Upload assets to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = Get-ChildItem -Path "packages/bruno-electron/out" -File | Where-Object {
+            $_.Extension -in @(".exe", ".yml", ".blockmap")
+          } | Select-Object -ExpandProperty FullName
+
+          if (-not $files) {
+            throw "No Windows release assets were generated."
+          }
+
+          gh release upload $env:GITHUB_REF_NAME $files --clobber
